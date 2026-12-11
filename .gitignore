@@ -1,27 +1,42 @@
+# Node
 node_modules/
 dist/
 .vite/
 coverage/
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Secrets
 .env
 .env.*
 !.env.example
-*.log
-*.tmp
-*.bak
+api_keys/
+secrets/
+*.pem
+*.key
+
+# Local data
+uploads/
 *.db
 *.sqlite
 *.sqlite3
-__pycache__/
-.venv/
-venv/
-api_keys/
-uploads/
+
+# Temporary files
+*.log
+*.tmp
+*.bak
 *backup*/
 *Backup*/
 fix_pages.ps1
 patch_frontend.ps1
 restore_hero.ps1
+
+# IDE and OS
 .idea/
 .vscode/
-Thumbs.db
 .DS_Store
+Thumbs.db

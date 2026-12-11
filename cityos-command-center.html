@@ -1,0 +1,829 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>CityOS Central Command Center</title>
+    <style>
+        :root {
+            --bg-dark: #0a0e14;
+            --card-bg: #161b22;
+            --accent-blue: #58a6ff;
+            --accent-green: #3fb950;
+            --accent-amber: #d29922;
+            --accent-red: #f85149;
+            --text-main: #c9d1d9;
+            --text-dim: #8b949e;
+            --sidebar-width: 260px;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: var(--bg-dark);
+            color: var(--text-main);
+            display: flex;
+            min-height: 100dvh;
+        }
+
+        /* Sidebar Navigation */
+        nav {
+            width: var(--sidebar-width);
+            background-color: #0d1117;
+            border-right: 1px solid #30363d;
+            display: flex;
+            flex-direction: column;
+            position: fixed;
+            height: 100%;
+            z-index: 100;
+        }
+
+        @media (max-width: 768px) {
+            nav {
+                display: none;
+            }
+        }
+
+        .nav-header {
+            padding: 24px;
+            font-weight: bold;
+            font-size: 1.2rem;
+            color: var(--accent-blue);
+            border-bottom: 1px solid #30363d;
+        }
+
+        .nav-links {
+            flex: 1;
+            padding: 16px 0;
+            overflow-y: auto;
+        }
+
+        .nav-group {
+            margin-bottom: 16px;
+        }
+
+        .nav-label {
+            padding: 8px 24px;
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            color: var(--text-dim);
+            letter-spacing: 0.05rem;
+        }
+
+        .nav-item {
+            display: block;
+            padding: 10px 24px;
+            color: var(--text-main);
+            text-decoration: none;
+            font-size: 0.9rem;
+            transition: background 0.2s;
+        }
+
+        .nav-item:hover {
+            background-color: #21262d;
+        }
+
+        .nav-item.active {
+            border-left: 4px solid var(--accent-blue);
+            background-color: #161b22;
+        }
+
+        /* Main Content Area */
+        main {
+            flex: 1;
+            margin-left: var(--sidebar-width);
+            padding: 24px;
+            width: calc(100% - var(--sidebar-width));
+        }
+
+        @media (max-width: 768px) {
+            main {
+                margin-left: 0;
+                width: 100%;
+            }
+        }
+
+        /* Header */
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 32px;
+            padding-bottom: 16px;
+            border-bottom: 1px solid #30363d;
+        }
+
+        .header-title h1 {
+            margin: 0;
+            font-size: 1.5rem;
+        }
+
+        .header-title p {
+            margin: 4px 0 0;
+            color: var(--text-dim);
+            font-size: 0.9rem;
+        }
+
+        .header-meta {
+            text-align: right;
+            font-size: 0.85rem;
+        }
+
+        /* Grid Layout */
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+            gap: 20px;
+            margin-bottom: 24px;
+        }
+
+        .card {
+            background-color: var(--card-bg);
+            border: 1px solid #30363d;
+            border-radius: 8px;
+            padding: 20px;
+        }
+
+        .card-title {
+            margin: 0 0 16px;
+            font-size: 1rem;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        /* Health Overview */
+        .health-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 12px;
+        }
+
+        @media (max-width: 480px) {
+            .health-grid {
+                grid-template-columns: 1fr 1fr;
+            }
+        }
+
+        .health-item {
+            background: #0d1117;
+            padding: 12px;
+            border-radius: 6px;
+            text-align: center;
+            border-bottom: 3px solid transparent;
+        }
+
+        .health-item.green { border-color: var(--accent-green); }
+        .health-item.amber { border-color: var(--accent-amber); }
+        .health-item.red { border-color: var(--accent-red); }
+
+        .health-val {
+            display: block;
+            font-size: 1.2rem;
+            font-weight: bold;
+            margin-top: 4px;
+        }
+
+        /* Tables */
+        .table-container {
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.85rem;
+            text-align: left;
+        }
+
+        th {
+            color: var(--text-dim);
+            padding: 12px 8px;
+            border-bottom: 1px solid #30363d;
+            font-weight: 500;
+        }
+
+        td {
+            padding: 12px 8px;
+            border-bottom: 1px solid #21262d;
+        }
+
+        /* AI Council & Memory Engine */
+        .ai-banner {
+            background: linear-gradient(135deg, #1d2b41 0%, #0d1117 100%);
+            border: 1px solid var(--accent-blue);
+        }
+
+        .alert-box {
+            background: rgba(248, 81, 73, 0.1);
+            border: 1px solid var(--accent-red);
+            padding: 12px;
+            border-radius: 6px;
+            margin-bottom: 16px;
+        }
+
+        .recommendations {
+            list-style: none;
+            padding: 0;
+            margin: 16px 0;
+        }
+
+        .recommendations li {
+            padding: 6px 0;
+            color: var(--accent-green);
+        }
+
+        /* Buttons */
+        .btn-group {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        button {
+            padding: 8px 16px;
+            border-radius: 6px;
+            border: 1px solid #30363d;
+            background: #21262d;
+            color: var(--text-main);
+            cursor: pointer;
+            font-size: 0.8rem;
+            min-height: 44px;
+            min-width: 44px;
+        }
+
+        button:hover {
+            background: #30363d;
+        }
+
+        .btn-primary {
+            background: var(--accent-blue);
+            color: white;
+            border: none;
+        }
+
+        /* Digital Twin */
+        .map-placeholder {
+            height: 200px;
+            background: #0d1117;
+            border-radius: 6px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border: 1px dashed #30363d;
+            position: relative;
+        }
+
+        /* Workforce */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 16px;
+        }
+
+        .stat-box {
+            text-align: center;
+        }
+
+        .stat-box small { color: var(--text-dim); }
+        .stat-box div { font-size: 1.5rem; font-weight: bold; color: var(--accent-blue); }
+
+        /* Messaging */
+        textarea, select {
+            width: 100%;
+            background: #0d1117;
+            border: 1px solid #30363d;
+            color: var(--text-main);
+            padding: 8px;
+            border-radius: 4px;
+            margin-bottom: 8px;
+        }
+
+        .badge {
+            padding: 2px 6px;
+            border-radius: 10px;
+            font-size: 0.7rem;
+            background: #30363d;
+        }
+
+        .overflow-wrap { overflow-wrap: anywhere; }
+
+
+        .clickable{cursor:pointer;transition:background .2s}
+        .health-item.clickable:hover{background:#21262d}
+        tr.clickable:hover,.recommendations li.clickable:hover{background:#21262d}
+        .mnav{display:none;gap:8px;overflow-x:auto;margin-bottom:16px}
+        .mnav button{white-space:nowrap}
+        @media (max-width:768px){.mnav{display:flex}}
+        .back{margin-bottom:16px}
+        .pill{padding:2px 10px;border-radius:10px;font-size:.75rem;color:#0a0e14;font-weight:600}
+        .pill.green{background:var(--accent-green)}.pill.amber{background:var(--accent-amber)}.pill.red{background:var(--accent-red)}
+        .dstats{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:16px;margin-bottom:24px}
+        .dstats .card div{font-size:1.8rem;font-weight:bold;margin-top:4px}
+        .bar{height:8px;background:#30363d;border-radius:4px;overflow:hidden;margin-top:10px}
+        .bar span{display:block;height:100%;background:var(--accent-green)}
+        .sm{min-height:32px;padding:4px 10px}
+        #toast{position:fixed;bottom:24px;right:24px;background:var(--accent-blue);color:#0a0e14;padding:12px 18px;border-radius:6px;font-size:.85rem;opacity:0;pointer-events:none;transition:opacity .3s;z-index:300;max-width:80vw}
+        #toast.show{opacity:1}
+    </style>
+</head>
+<body>
+
+    <nav>
+        <div class="nav-header">🏙 CityOS Dashboard</div>
+        <div class="nav-links">
+            <a href="#" class="nav-item active" data-go="home">Central Command</a>
+            
+            <div class="nav-group">
+                <div class="nav-label">Departments</div>
+                <a href="#" class="nav-item" data-dept="water">💧 Water</a>
+                <a href="#" class="nav-item" data-dept="electricity">⚡ Electricity</a>
+                <a href="#" class="nav-item" data-dept="roads">🛣 Roads</a>
+                <a href="#" class="nav-item" data-dept="waste">♻ Waste</a>
+                <a href="#" class="nav-item" data-dept="safety">🛡 Safety</a>
+            </div>
+
+            <div class="nav-group">
+                <div class="nav-label">Core Engine</div>
+                <a href="#" class="nav-item" data-go="ai">🧠 AI Council <span class="badge">1</span></a>
+                <a href="#" class="nav-item" data-go="memory">📚 Memory Engine</a>
+                <a href="#" class="nav-item" data-go="twin">🌐 Digital Twin</a>
+            </div>
+
+            <div class="nav-group">
+                <div class="nav-label">Admin</div>
+                <a href="#" class="nav-item" data-go="workforce">👥 Citizens</a>
+                <a href="#" class="nav-item" data-go="comm">📨 Communications</a>
+                <a href="#" class="nav-item" data-toast="Reports module: export coming soon">📊 Reports</a>
+            </div>
+        </div>
+    </nav>
+
+    <main>
+        <div class="mnav" id="mnav"></div>
+        <header>
+            <div class="header-title">
+                <h1>CityOS Central Command Center</h1>
+                <p>Managing Entire City Operations</p>
+            </div>
+            <div class="header-meta">
+                Dec 11, 2026 | <span style="color:var(--accent-red)">3 Alerts</span><br>
+                <strong>Main Administrator</strong>
+            </div>
+        </header>
+
+        <div id="home">
+        <!-- Row 1: City Health Overview -->
+        <section class="card" style="margin-bottom: 24px;">
+            <h2 class="card-title">City Health Overview</h2>
+            <div class="health-grid">
+                <div data-dept="water" class="health-item clickable green">Water <span class="health-val">92%</span></div>
+                <div data-dept="electricity" class="health-item clickable green">Power <span class="health-val">96%</span></div>
+                <div data-dept="roads" class="health-item clickable amber">Roads <span class="health-val">78%</span></div>
+                <div data-dept="safety" class="health-item clickable green">Safety <span class="health-val">95%</span></div>
+                <div data-dept="waste" class="health-item clickable green">Waste <span class="health-val">89%</span></div>
+                <div data-dept="roads" class="health-item clickable amber">Traffic <span class="health-val">81%</span></div>
+            </div>
+        </section>
+
+        <div class="dashboard-grid">
+            <!-- Row 2: Department Monitoring -->
+            <section class="card" style="grid-column: span 2;">
+                <h2 class="card-title">Department Monitoring</h2>
+                <div class="table-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Department</th>
+                                <th>Issues</th>
+                                <th>Active</th>
+                                <th>Resolved</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="deptBody"></tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- Row 3: AI Council -->
+            <section class="card ai-banner" id="ai">
+                <h2 class="card-title">🧠 AI Council</h2>
+                <div class="alert-box">
+                    <strong>Flood Risk: 91%</strong><br>
+                    <small>Heavy Rain + Drainage Blockage</small>
+                </div>
+                <p style="font-size: 0.85rem;">Recommended Actions:</p>
+                <ul class="recommendations" style="font-size: 0.85rem;">
+                    <li class="clickable" data-dept="water">✓ Notify Water Dept</li>
+                    <li class="clickable" data-dept="roads">✓ Notify Roads Dept</li>
+                    <li class="clickable" data-dept="safety">✓ Notify Public Safety</li>
+                </ul>
+                <div class="btn-group">
+                    <button class="btn-primary" data-toast="Approved: Water, Roads & Safety depts notified">Approve</button>
+                    <button data-toast="Recommendation rejected">Reject</button>
+                    <button data-dept="water">Investigate</button>
+                </div>
+            </section>
+        </div>
+
+        <!-- Multi-Gemini Agent Swarm & Coordination Hub -->
+        <section class="card" style="margin-bottom: 24px; border: 1px solid var(--accent-blue); background: linear-gradient(135deg, #161b22 0%, #0d1117 100%);">
+            <h2 class="card-title" style="color: var(--accent-blue);">🐝 Multi-Gemini Agent Swarm &amp; Master Coordinator Hub</h2>
+            <p style="font-size: 0.85rem; color: var(--text-dim); margin-bottom: 16px;">
+                Specialized Gemini AI agents continuously monitor and coordinate distinct city sectors (Water, Energy, Traffic, Emergency) under a Master Gemini Coordinator.
+            </p>
+
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin-bottom: 16px;">
+                <div class="card" style="background:#0a0e14; border:1px solid #30363d; padding:12px;">
+                    <small style="color:var(--accent-blue); font-weight:bold;">💧 Gemini Water Agent</small>
+                    <div id="agent-water" style="font-size:0.8rem; margin-top:6px; color:var(--text-dim);">Ready for telemetry analysis...</div>
+                </div>
+                <div class="card" style="background:#0a0e14; border:1px solid #30363d; padding:12px;">
+                    <small style="color:var(--accent-blue); font-weight:bold;">⚡ Gemini Energy Agent</small>
+                    <div id="agent-energy" style="font-size:0.8rem; margin-top:6px; color:var(--text-dim);">Ready for telemetry analysis...</div>
+                </div>
+                <div class="card" style="background:#0a0e14; border:1px solid #30363d; padding:12px;">
+                    <small style="color:var(--accent-blue); font-weight:bold;">🚦 Gemini Traffic Agent</small>
+                    <div id="agent-traffic" style="font-size:0.8rem; margin-top:6px; color:var(--text-dim);">Ready for telemetry analysis...</div>
+                </div>
+                <div class="card" style="background:#0a0e14; border:1px solid #30363d; padding:12px;">
+                    <small style="color:var(--accent-blue); font-weight:bold;">🛡️ Gemini Emergency Agent</small>
+                    <div id="agent-emergency" style="font-size:0.8rem; margin-top:6px; color:var(--text-dim);">Ready for telemetry analysis...</div>
+                </div>
+            </div>
+
+            <div style="margin-bottom: 16px;">
+                <button class="btn-primary" onclick="runGeminiSwarm()" style="padding: 10px 20px; font-weight: bold; cursor: pointer;">🚀 Run Gemini Swarm Synchronization</button>
+            </div>
+
+            <div id="swarmOutput" style="background: #0a0e14; border: 1px solid var(--accent-blue); padding: 14px; border-radius: 6px; font-size: 0.85rem; display: none; white-space: pre-wrap; font-family: monospace; color: var(--text-main);"></div>
+        </section>
+
+        <div class="dashboard-grid">
+            <!-- Row 4: Memory Engine -->
+            <section class="card" id="memory">
+                <h2 class="card-title">📚 Memory Engine</h2>
+                <div style="font-size: 0.85rem; border-left: 2px solid var(--accent-blue); padding-left: 12px; margin-bottom: 12px;">
+                    <strong>Historical Match: Incident #F102</strong><br>
+                    Similarity Score: 92%
+                </div>
+                <p style="font-size: 0.8rem; color: var(--text-dim);">Previous Success: Drain Cleaning, Traffic Diversion, Emergency Alerts.</p>
+                <button style="width: 100%;" data-toast="Solution from Incident #F102 applied to the current flood alert">Reuse Solution</button>
+            </section>
+
+            <!-- Row 5: Complaint Escalation -->
+            <section class="card">
+                <h2 class="card-title">Escalation Center</h2>
+                <div class="table-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Dept</th>
+                                <th>Days</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr class="clickable" data-dept="water">
+                                <td>W1023</td>
+                                <td>Water</td>
+                                <td style="color:var(--accent-amber)">4</td>
+                            </tr>
+                            <tr class="clickable" data-dept="roads">
+                                <td>R452</td>
+                                <td>Roads</td>
+                                <td style="color:var(--accent-red)">5</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <p style="font-size: 0.7rem; color: var(--text-dim); margin-top: 10px;">> 7 days: Alert Main Admin</p>
+            </section>
+
+            <!-- Row 8: Workforce -->
+            <section class="card" id="workforce">
+                <h2 class="card-title">Workforce</h2>
+                <div class="stats-grid">
+                    <div class="stat-box">
+                        <small>Total</small>
+                        <div>124</div>
+                    </div>
+                    <div class="stat-box">
+                        <small>On Duty</small>
+                        <div>108</div>
+                    </div>
+                    <div class="stat-box">
+                        <small>Teams</small>
+                        <div>42</div>
+                    </div>
+                    <div class="stat-box">
+                        <small>Done</small>
+                        <div>267</div>
+                    </div>
+                </div>
+            </section>
+        </div>
+
+        <!-- Autonomous AI Chaos Injector & Self-Healing Engine -->
+        <section class="card" style="margin-bottom: 24px; border: 1px solid var(--accent-red); background: linear-gradient(135deg, #161b22 0%, #0d1117 100%);">
+            <h2 class="card-title" style="color: var(--accent-red);">⚡ Autonomous AI Chaos Injector &amp; Self-Healing Engine</h2>
+            <p style="font-size: 0.85rem; color: var(--text-dim); margin-bottom: 16px;">
+                Inject simulated campus emergencies and watch the Multi-Gemini Agent Swarm autonomously detect, negotiate, dispatch, and self-heal the institution in real time.
+            </p>
+            <div style="display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 16px;">
+                <button class="btn-primary" onclick="injectChaos('water')" style="background:var(--accent-blue); color:#000;">🌊 Inject Water Main Burst</button>
+                <button class="btn-primary" onclick="injectChaos('power')" style="background:var(--accent-amber); color:#000;">⚡ Inject Grid Overload</button>
+                <button class="btn-primary" onclick="injectChaos('security')" style="background:var(--accent-red); color:#000;">🚨 Inject Security Breach</button>
+            </div>
+            <div id="chaosConsole" style="background:#0a0e14; border:1px solid #30363d; padding:12px; border-radius:6px; font-size:0.85rem; font-family:monospace; color:var(--accent-green); display:none; white-space:pre-wrap;"></div>
+        </section>
+
+        <!-- Row 7: Digital Twin -->
+        <section class="card" id="twin" style="margin-bottom: 24px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+                <h2 class="card-title" style="margin:0;">🌐 Digital Twin Interactive</h2>
+                <div style="display: flex; gap: 8px;">
+                    <button class="sm btn-primary" onclick="toggleTwinLayer('water')" style="background:var(--accent-blue); color:#000;">🔵 Water</button>
+                    <button class="sm btn-primary" onclick="toggleTwinLayer('power')" style="background:var(--accent-green); color:#000;">🟢 Power</button>
+                    <button class="sm btn-primary" onclick="toggleTwinLayer('roads')" style="background:var(--accent-amber); color:#000;">🟡 Roads</button>
+                    <button class="sm btn-primary" onclick="toggleTwinLayer('incidents')" style="background:var(--accent-red); color:#000;">🔴 Incidents</button>
+                </div>
+            </div>
+            <div class="map-placeholder" style="position: relative; min-height: 220px; background: #080c10; border: 1px solid #30363d; border-radius: 8px; display: flex; flex-direction: column; justify-content: center; align-items: center; overflow: hidden; padding: 20px;">
+                <div style="position: absolute; top: 10px; left: 10px; font-size: 0.75rem; color: var(--text-dim);">Live Campus Spatial Map · Click nodes for AI diagnostics</div>
+                
+                <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; width: 100%; max-width: 600px; z-index: 2;">
+                    <div class="card twin-node" onclick="inspectTwinNode('Science Block Water Valve', 'Water', 'Pressure: 4.2 bar, Flow: Normal, Leak Risk: Low')" style="background:#161b22; border:1px solid var(--accent-blue); padding:10px; text-align:center; cursor:pointer; border-radius:6px;">
+                        <div style="font-size:1.2rem;">💧</div>
+                        <div style="font-size:0.8rem; font-weight:bold; margin-top:4px;">Science Block</div>
+                        <small style="font-size:0.7rem; color:var(--accent-blue);">Status: Optimal</small>
+                    </div>
+                    <div class="card twin-node" onclick="inspectTwinNode('Central Substation 2', 'Power', 'Load: 84%, Transformer Temp: 42°C, Stability: Stable')" style="background:#161b22; border:1px solid var(--accent-green); padding:10px; text-align:center; cursor:pointer; border-radius:6px;">
+                        <div style="font-size:1.2rem;">⚡</div>
+                        <div style="font-size:0.8rem; font-weight:bold; margin-top:4px;">Main Substation</div>
+                        <small style="font-size:0.7rem; color:var(--accent-green);">Status: Balanced</small>
+                    </div>
+                    <div class="card twin-node" onclick="inspectTwinNode('NH-66 Gate Intersection', 'Roads', 'Congestion: 28%, Signal Phase: Synchronized')" style="background:#161b22; border:1px solid var(--accent-amber); padding:10px; text-align:center; cursor:pointer; border-radius:6px;">
+                        <div style="font-size:1.2rem;">🚦</div>
+                        <div style="font-size:0.8rem; font-weight:bold; margin-top:4px;">North Gate</div>
+                        <small style="font-size:0.7rem; color:var(--accent-amber);">Status: Moderate</small>
+                    </div>
+                    <div class="card twin-node" onclick="inspectTwinNode('Drainage Blockage Zone 4', 'Incident', 'Flood Risk: 91%, Priority: High, Agent Dispatched')" style="background:#161b22; border:1px solid var(--accent-red); padding:10px; text-align:center; cursor:pointer; border-radius:6px;">
+                        <div style="font-size:1.2rem;">⚠️</div>
+                        <div style="font-size:0.8rem; font-weight:bold; margin-top:4px;">Sector 4 Drain</div>
+                        <small style="font-size:0.7rem; color:var(--accent-red);">Status: Alert Active</small>
+                    </div>
+                    <div class="card twin-node" onclick="inspectTwinNode('Admin Block Security', 'Safety', 'CCTV Network: Online, Access Control: Secure')" style="background:#161b22; border:1px solid var(--accent-blue); padding:10px; text-align:center; cursor:pointer; border-radius:6px;">
+                        <div style="font-size:1.2rem;">🛡️</div>
+                        <div style="font-size:0.8rem; font-weight:bold; margin-top:4px;">Admin Security</div>
+                        <small style="font-size:0.7rem; color:var(--accent-blue);">Status: Secure</small>
+                    </div>
+                    <div class="card twin-node" onclick="inspectTwinNode('Solar Microgrid Array', 'Power', 'Generation: 1.2 MW, Battery Storage: 88%')" style="background:#161b22; border:1px solid var(--accent-green); padding:10px; text-align:center; cursor:pointer; border-radius:6px;">
+                        <div style="font-size:1.2rem;">☀️</div>
+                        <div style="font-size:0.8rem; font-weight:bold; margin-top:4px;">Solar Array</div>
+                        <small style="font-size:0.7rem; color:var(--accent-green);">Status: Peak Output</small>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Row 6: Communication -->
+        <section class="card" id="comm">
+            <h2 class="card-title">Admin Communication Center</h2>
+            <label style="font-size: 0.8rem;">To:</label>
+            <select id="msgTo">
+                <option>Roads Department Admin</option>
+                <option>Water Department Admin</option>
+            </select>
+            <textarea id="msgText" rows="3" placeholder="Type message to Department Admin..."></textarea>
+            <div class="btn-group">
+                <button class="btn-primary" id="sendBtn">Send Message</button>
+                <button id="bcastBtn">Broadcast All</button>
+            </div>
+        </section>
+
+        </div>
+        <div id="dept" hidden></div>
+
+        <footer style="margin-top: 40px; padding: 20px 0; border-top: 1px solid #30363d; font-size: 0.8rem; color: var(--text-dim); text-align: center;">
+            CityOS Governance Layer &copy; 2026 HubX Systems.
+        </footer>
+    </main>
+
+
+<div id="toast"></div>
+<script>
+const $=q=>document.querySelector(q);
+const P=(id,issue,loc,days,pri,who)=>({id,issue,loc,days,pri,who});
+const D={
+ water:{n:'Water',i:'💧',h:92,t:24,a:6,note:'Operational. Low pressure reported in Zone 3; main pipeline repair in progress.',
+  p:[P('W1023','Main pipe leakage','Sector 4',4,'High','Ravi Constructions'),P('W1031','Low water pressure','Zone 3',2,'Medium','Aqua Fix Services'),P('W1034','Contaminated supply','Market Rd',1,'High','Suresh Kumar'),P('W1040','Broken valve','Lake View',1,'Low','Aqua Fix Services')],
+  w:[['Ravi Constructions','Contractor','Pipeline repair',3,'On duty'],['Aqua Fix Services','Contractor','Valves & pressure',2,'On duty'],['Suresh Kumar','Worker','Quality inspector',1,'On duty'],['Meena Rao','Worker','Plumber',0,'Off duty']]},
+ electricity:{n:'Electricity',i:'⚡',h:96,t:12,a:3,note:'Stable. One transformer replacement scheduled; no major outages.',
+  p:[P('E2011','Street light outage','Ward 7',3,'Low','BrightSpark Electricals'),P('E2015','Transformer overload','Industrial Area',2,'High','PowerGrid Contractors'),P('E2018','Exposed cable','School Rd',1,'High','Anil Shetty')],
+  w:[['PowerGrid Contractors','Contractor','Transformers',1,'On duty'],['BrightSpark Electricals','Contractor','Street lighting',1,'On duty'],['Anil Shetty','Worker','Lineman',1,'On duty'],['Farhan Ali','Worker','Electrician',0,'Off duty']]},
+ roads:{n:'Roads',i:'🛣',h:78,t:37,a:15,note:'Degraded. Potholes and waterlogging on several routes; flood risk raises urgency.',
+  p:[P('R452','Large pothole cluster','NH-66 Junction',5,'High','Metro Infra Ltd'),P('R455','Waterlogged road','Bazaar Street',3,'High','Metro Infra Ltd'),P('R460','Damaged footpath','Temple Rd',2,'Medium','Karthik Nayak'),P('R463','Road marking faded','Ring Road',2,'Low','Roadline Works'),P('R470','Drain cover broken','Station Rd',1,'High','Karthik Nayak')],
+  w:[['Metro Infra Ltd','Contractor','Resurfacing',6,'On duty'],['Roadline Works','Contractor','Markings & signage',3,'On duty'],['Karthik Nayak','Worker','Site supervisor',4,'On duty'],['Divya Pai','Worker','Surveyor',2,'On duty']]},
+ waste:{n:'Waste',i:'♻',h:89,t:14,a:4,note:'Mostly normal. Two collection routes delayed due to vehicle breakdown.',
+  p:[P('G3003','Missed pickup','Ward 3',2,'Medium','GreenCycle Pvt Ltd'),P('G3008','Overflowing bin','Market Rd',1,'High','GreenCycle Pvt Ltd'),P('G3010','Illegal dumping','Riverside',3,'Medium','Prakash Poojary')],
+  w:[['GreenCycle Pvt Ltd','Contractor','Collection',3,'On duty'],['Prakash Poojary','Worker','Driver',1,'On duty'],['Lata Shenoy','Worker','Sanitation',0,'Off duty']]},
+ safety:{n:'Safety',i:'🛡',h:95,t:9,a:2,note:'Secure. Patrols active; flood emergency standby requested.',
+  p:[P('S4002','Faulty CCTV','Bus Stand',2,'Medium','SecureView Systems'),P('S4005','Night patrol request','Park Area',1,'Low','Inspector Naik')],
+  w:[['SecureView Systems','Contractor','CCTV maintenance',1,'On duty'],['Inspector Naik','Worker','Patrol lead',1,'On duty'],['Rohit D\'Souza','Worker','Emergency response',0,'On duty']]}
+};
+const tone=h=>h>=90?'green':h>=80?'amber':'red';
+const label=h=>h>=90?'Stable':h>=80?'Needs attention':'Degraded';
+function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('show'),2800)}
+function setActive(el){document.querySelectorAll('nav .nav-item').forEach(a=>a.classList.toggle('active',a===el))}
+function renderTable(){
+ $('#deptBody').innerHTML=Object.entries(D).map(([k,d])=>`<tr><td>${d.i} ${d.n}</td><td>${d.t}</td><td>${d.a}</td><td>${d.t-d.a}</td><td><button data-dept="${k}">View</button></td></tr>`).join('');
+}
+function showHome(target){
+ $('#dept').hidden=true;$('#home').hidden=false;
+ setActive(document.querySelector('nav [data-go="'+(target||'home')+'"]'));
+ const el=target&&target!=='home'&&document.getElementById(target);
+ el?el.scrollIntoView({behavior:'smooth'}):window.scrollTo(0,0);
+}
+function showDept(k){
+ const d=D[k],r=d.t-d.a,pct=Math.round(r/d.t*100),c=tone(d.h);
+ $('#home').hidden=true;$('#dept').hidden=false;
+ setActive(document.querySelector('nav [data-dept="'+k+'"]'));
+ $('#dept').innerHTML=`
+ <button class="back" data-go="home">← Back to Central Command</button>
+ <h2 style="margin:0 0 4px">${d.i} ${d.n} Department Dashboard</h2>
+ <p style="color:var(--text-dim);margin:0 0 20px">Admin view · ${d.p.length} pending complaints listed below</p>
+ <section class="card" style="margin-bottom:24px"><h3 class="card-title">Current Status <span class="pill ${c}">${label(d.h)}</span></h3>
+  <p style="margin:0 0 8px">${d.note}</p><small style="color:var(--text-dim)">Service health: ${d.h}%</small></section>
+ <div class="dstats">
+  <div class="card"><small>Total Complaints</small><div>${d.t}</div></div>
+  <div class="card"><small>Pending</small><div style="color:var(--accent-amber)">${d.a}</div></div>
+  <div class="card"><small>Solved</small><div style="color:var(--accent-green)">${r}</div></div>
+  <div class="card"><small>Resolution Rate</small><div>${pct}%</div><div class="bar"><span style="width:${pct}%"></span></div></div>
+ </div>
+ <section class="card" style="margin-bottom:24px"><h3 class="card-title">Pending Complaints</h3><div class="table-container"><table>
+  <thead><tr><th>ID</th><th>Issue</th><th>Location</th><th>Priority</th><th>Days</th><th>Assigned To</th><th>Action</th></tr></thead><tbody>
+  ${d.p.length?d.p.map(x=>`<tr><td>${x.id}</td><td>${x.issue}</td><td>${x.loc}</td><td style="color:var(--accent-${x.pri=='High'?'red':x.pri=='Medium'?'amber':'green'})">${x.pri}</td><td>${x.days}</td><td>${x.who}</td><td><button class="sm" data-resolve="${k}|${x.id}">Mark Solved</button></td></tr>`).join(''):'<tr><td colspan="7">No pending complaints 🎉</td></tr>'}
+  </tbody></table></div></section>
+ <section class="card" style="margin-bottom:24px"><h3 class="card-title">Contractors &amp; Workers</h3><div class="table-container"><table>
+  <thead><tr><th>Name</th><th>Type</th><th>Role / Speciality</th><th>Active Jobs</th><th>Status</th></tr></thead><tbody>
+  ${d.w.map(w=>`<tr><td>${w[0]}</td><td><span class="badge">${w[1]}</span></td><td>${w[2]}</td><td>${w[3]}</td><td style="color:var(--accent-${w[4]=='On duty'?'green':'amber'})">${w[4]}</td></tr>`).join('')}
+  </tbody></table></div></section>
+ <button class="btn-primary" data-msg="${k}">Message ${d.n} Dept Admin</button>`;
+ window.scrollTo(0,0);
+}
+function resolve(k,id){
+ const d=D[k],i=d.p.findIndex(x=>x.id===id);if(i<0||d.a<1)return;
+ d.p.splice(i,1);d.a--;d.h=Math.min(99,d.h+1);
+ renderTable();showDept(k);toast(id+' marked as solved');
+}
+document.addEventListener('click',e=>{
+ const t=e.target.closest('[data-dept],[data-go],[data-toast],[data-resolve],[data-msg]');if(!t)return;
+ e.preventDefault();
+ if(t.dataset.dept)showDept(t.dataset.dept);
+ else if(t.dataset.go)showHome(t.dataset.go);
+ else if(t.dataset.resolve)resolve(...t.dataset.resolve.split('|'));
+ else if(t.dataset.msg){showHome('comm');$('#msgTo').value=D[t.dataset.msg].n+' Department Admin';$('#msgText').focus()}
+ if(t.dataset.toast)toast(t.dataset.toast);
+});
+$('#msgTo').innerHTML=Object.values(D).map(d=>`<option>${d.n} Department Admin</option>`).join('');
+$('#sendBtn').onclick=()=>{const m=$('#msgText');if(!m.value.trim())return toast('Type a message first');toast('Message sent to '+$('#msgTo').value);m.value=''};
+$('#bcastBtn').onclick=()=>{const m=$('#msgText');if(!m.value.trim())return toast('Type a message first');toast('Broadcast sent to all departments');m.value=''};
+$('#mnav').innerHTML='<button data-go="home">🏙 Home</button>'+Object.entries(D).map(([k,d])=>`<button data-dept="${k}">${d.i} ${d.n}</button>`).join('');
+async function runGeminiSwarm() {
+    const out = document.getElementById('swarmOutput');
+    out.style.display = 'block';
+    out.textContent = "🐝 Activating Gemini Agent Swarm across Water, Energy, Traffic, and Emergency sectors...\nGathering section telemetry...";
+    
+    document.getElementById('agent-water').textContent = "Analyzing water pressure & purity...";
+    document.getElementById('agent-energy').textContent = "Analyzing grid load & microgrids...";
+    document.getElementById('agent-traffic').textContent = "Analyzing congestion bottlenecks...";
+    document.getElementById('agent-emergency').textContent = "Analyzing flood risk & safety...";
+
+    try {
+        const res = await fetch('/api/gemini-swarm', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({})
+        });
+        if (!res.ok) throw new Error("Backend offline");
+        const data = await res.json();
+        
+        document.getElementById('agent-water').textContent = data.water;
+        document.getElementById('agent-energy').textContent = data.energy;
+        document.getElementById('agent-traffic').textContent = data.traffic;
+        document.getElementById('agent-emergency').textContent = data.emergency;
+        
+        out.textContent = "========================================\n" + data.master_consensus;
+    } catch (e) {
+        setTimeout(() => {
+            document.getElementById('agent-water').textContent = "[Gemini Water Agent]: Purity 98%, Pressure 4.2 bar. Valves adjusted for drainage.";
+            document.getElementById('agent-energy').textContent = "[Gemini Energy Agent]: Load 3,450 MW stable. Micro-grids balanced across sectors.";
+            document.getElementById('agent-traffic').textContent = "[Gemini Traffic Agent]: Congestion 24%. Signal phases synchronized.";
+            document.getElementById('agent-emergency').textContent = "[Gemini Emergency Agent]: Flood risk 91%. First responders on standby.";
+            
+            out.textContent = 
+                "========================================\n" +
+                "[Master Gemini Coordinator Directive]: Swarm consensus achieved. All 4 specialized Gemini section agents report synchronized equilibrium. Water drainage channels cleared, traffic signals optimized, and emergency standby units deployed.";
+        }, 800);
+    }
+}
+
+function inspectTwinNode(name, category, details) {
+    showAIModal(
+        `🌐 Digital Twin Inspection: ${name} (${category})`,
+        `[Gemini Spatial Agent]: Analyzing real-time IoT node telemetry for ${name}...\n\n` +
+        `Category: ${category}\n` +
+        `Telemetry Data: ${details}\n\n` +
+        `[AI Action]: Node is fully synchronized with Master Coordinator Swarm. No anomalies requiring manual intervention.`
+    );
+}
+
+function toggleTwinLayer(layer) {
+    const nodes = document.querySelectorAll('.twin-node');
+    nodes.forEach(node => {
+        const text = node.textContent.toLowerCase();
+        if (layer === 'water' && text.includes('water')) {
+            node.style.border = '2px solid var(--accent-blue)';
+            node.style.transform = 'scale(1.05)';
+        } else if (layer === 'power' && (text.includes('substation') || text.includes('solar'))) {
+            node.style.border = '2px solid var(--accent-green)';
+            node.style.transform = 'scale(1.05)';
+        } else if (layer === 'roads' && text.includes('gate')) {
+            node.style.border = '2px solid var(--accent-amber)';
+            node.style.transform = 'scale(1.05)';
+        } else if (layer === 'incidents' && text.includes('drain')) {
+            node.style.border = '2px solid var(--accent-red)';
+            node.style.transform = 'scale(1.05)';
+        } else {
+            node.style.border = '1px solid #30363d';
+            node.style.transform = 'scale(1)';
+        }
+    });
+    toast('Digital Twin layer filtered: ' + layer.toUpperCase());
+}
+
+function injectChaos(type) {
+    const consoleEl = document.getElementById('chaosConsole');
+    consoleEl.style.display = 'block';
+    
+    let scenario = '';
+    if (type === 'water') scenario = '🌊 INJECTED: Major Water Main Burst near Science Block!';
+    if (type === 'power') scenario = '⚡ INJECTED: Central Substation Transformer Overload & Voltage Spike!';
+    if (type === 'security') scenario = '🚨 INJECTED: Unauthorized Access Alert at Admin Gate West!';
+
+    consoleEl.textContent = scenario + "\n[IoT Sensor Grid]: Anomaly detected. Broadcasting emergency telemetry to Gemini Swarm...\n";
+
+    setTimeout(() => {
+        consoleEl.textContent += "[Gemini Agent Swarm]: Active emergency consensus convened in 140ms.\n";
+    }, 600);
+
+    setTimeout(() => {
+        consoleEl.textContent += "[Master Coordinator Agent]: Autonomous dispatch sequence initiated. Rerouting valves/power/patrols...\n";
+    }, 1300);
+
+    setTimeout(() => {
+        consoleEl.textContent += "✓ [Self-Healing Complete]: Incident mitigated. Automated repair drone / contractor deployed. System fully stabilized.";
+        toast('Autonomous AI Self-Healing Successful!');
+    }, 2200);
+}
+
+async function loadStoredProblems() {
+    try {
+        const res = await fetch('/api/problems');
+        const data = await res.json();
+        if (data.problems && data.problems.length > 0) {
+            data.problems.forEach(p => {
+                const dept = p.department || 'safety';
+                if (D[dept]) {
+                    if (!D[dept].p.some(existing => existing.id === p.id)) {
+                        D[dept].p.unshift({
+                            id: p.id,
+                            issue: p.description,
+                            loc: p.location + ` (AI Risk: ${p.risk_score}/100)`,
+                            days: 0,
+                            pri: p.priority,
+                            who: 'AI Auto-Dispatched'
+                        });
+                        D[dept].t++;
+                        D[dept].a++;
+                    }
+                }
+            });
+            renderTable();
+        }
+    } catch (e) {
+        console.log("Offline mode: Stored problems sync skipped.");
+    }
+}
+
+loadStoredProblems();
+renderTable();
+</script>
+</body>
+</html>
